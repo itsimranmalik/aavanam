@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aavanam (ஆவணம்) — Local-First File Organiser</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Aavanam <span class="tamil">ஆவணம்</span></h1>
+      <p class="subtitle">Local-first, private file organiser for photos, videos &amp; documents</p>
+    </div>
+    <div class="badge">100% Offline &amp; Reversible</div>
+  </header>
+
+  <main class="container">
+    <section class="panel controls">
+      <div class="control-row">
+        <label for="folderPath">Source Folder</label>
+        <input id="folderPath" type="text" placeholder="Enter folder path to scan &amp; plan..." />
+        <label class="checkbox-label">
+          <input id="useOllama" type="checkbox" />
+          Use Local Ollama
+        </label>
+        <button id="scanPlanBtn" class="btn primary">Scan &amp; Plan</button>
+      </div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat"><span class="stat-label">Indexed Files</span><strong id="statTotal">0</strong></div>
+        <div class="stat"><span class="stat-label">Duplicates</span><strong id="statDups">0</strong></div>
+        <div class="stat"><span class="stat-label">Pending Review</span><strong id="statPending">0</strong></div>
+        <div class="stat"><span class="stat-label">Active Batches</span><strong id="statBatches">0</strong></div>
+      </div>
+      <div id="statusBanner" class="status-banner hidden"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Review Queue (Dry Run)</h2>
+        <div class="actions">
+          <button id="approveApplyBtn" class="btn success">Approve &amp; Apply</button>
+          <button id="undoBtn" class="btn warning">Undo Last Batch</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Original Path</th>
+              <th>Proposed Path</th>
+              <th>Category</th>
+              <th>Provider</th>
+              <th>Date</th>
+              <th>Location</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="reviewBody">
+            <tr><td colspan="7" class="empty">No pending actions. Select a folder and click Scan &amp; Plan.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Full-Text Search (FTS5)</h2>
+        <div class="search-bar">
+          <input id="searchInput" type="text" placeholder="Search by provider, category, location, date, or text..." />
+          <button id="searchBtn" class="btn primary">Search</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Name</th>
+              <th>Current Path</th>
+              <th>Category</th>
+              <th>Provider</th>
+              <th>Date / Location</th>
+            </tr>
+          </thead>
+          <tbody id="searchBody">
+            <tr><td colspan="6" class="empty">Enter a query above to search indexed media and documents.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
