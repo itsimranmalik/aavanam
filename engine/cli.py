@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import webbrowser
 from pathlib import Path
 from typing import Optional
@@ -14,6 +15,19 @@ from engine.db import Database
 from engine.executor import apply_staged_actions, undo_batch
 from engine.planner import plan_directory
 from engine.scanner import scan_directory
+
+
+def _configure_utf8_stdio() -> None:
+    """Ensure stdout/stderr can emit UTF-8 (including Tamil script) on Windows consoles."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+_configure_utf8_stdio()
 
 app = typer.Typer(
     name="aavanam",
