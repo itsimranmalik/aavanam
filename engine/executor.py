@@ -5,6 +5,7 @@ from __future__ import annotations
 import errno
 import os
 import shutil
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,35 +13,53 @@ from typing import Any
 
 from engine.db import Database
 from engine.sanitizer import resolve_collision
-from engine.scanner import compute_sha256
+from engine.scanner import compute_partial_hash, compute_sha256
 
 
-def _atomic_move(src: Path, dest: Path, expected_sha256: str | None = None) -> str:
-    """Move `src` to `dest` atomically, verifying SHA-256 on cross-device copies."""
+def _atomic_move(
+    src: Path,
+    dest: Path,
+    expected_sha256: str | None = None,
+    max_retries: int = 3,
+    retry_delay: float = 0.2,
+) -> str:
+    """Move `src` to `dest` atomically with NAS-safe retry and dual-hash verification."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     actual_hash = expected_sha256 or compute_sha256(src)
+    actual_partial = compute_partial_hash(src)
 
     try:
         os.replace(src, dest)
         return actual_hash
-    except OSError as exc:
-        if exc.errno not in (errno.EXDEV, errno.EACCES, errno.EPERM):
-            # Fallback to copy+verify+delete for any cross-volume or Windows replace quirks
-            pass
+    except OSError:
+        # Cross-device (EXDEV) or SMB/NAS lock: fall back to copy + verify + delete
+        pass
 
-    temp_dest = dest.parent / f".aavanam_tmp_{uuid.uuid4().hex}_{dest.name}"
-    try:
-        shutil.copy2(src, temp_dest)
-        copied_hash = compute_sha256(temp_dest)
-        if copied_hash != actual_hash:
-            raise IOError(f"Hash mismatch during cross-device move: {src} -> {dest}")
-        os.replace(temp_dest, dest)
-        src.unlink()
-        return actual_hash
-    except Exception:
-        if temp_dest.exists():
-            temp_dest.unlink(missing_ok=True)
-        raise
+    last_exc: Exception | None = None
+    for attempt in range(max_retries):
+        temp_dest = dest.parent / f".aavanam_tmp_{uuid.uuid4().hex}_{dest.name}"
+        try:
+            shutil.copy2(src, temp_dest)
+            if compute_partial_hash(temp_dest) != actual_partial:
+                raise IOError(f"Partial hash mismatch during transfer: {src} -> {dest}")
+            if compute_sha256(temp_dest) != actual_hash:
+                raise IOError(f"SHA-256 mismatch during transfer: {src} -> {dest}")
+            os.replace(temp_dest, dest)
+            src.unlink()
+            return actual_hash
+        except OSError as exc:
+            last_exc = exc
+            if temp_dest.exists():
+                temp_dest.unlink(missing_ok=True)
+            if attempt < max_retries - 1:
+                time.sleep(retry_delay * (attempt + 1))
+        except Exception:
+            if temp_dest.exists():
+                temp_dest.unlink(missing_ok=True)
+            raise
+
+    assert last_exc is not None
+    raise last_exc
 
 
 def _cleanup_empty_parents(directory: Path, stop_at: Path | None = None) -> None:

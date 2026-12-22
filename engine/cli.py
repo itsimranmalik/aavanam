@@ -15,6 +15,7 @@ from engine.db import Database
 from engine.executor import apply_staged_actions, undo_batch
 from engine.planner import plan_directory
 from engine.scanner import scan_directory
+from engine.security import generate_session_token, validate_loopback_host
 
 
 def _configure_utf8_stdio() -> None:
@@ -135,33 +136,50 @@ def search(
 def serve(
     path: Path = typer.Option(Path("."), "--path", "-p", help="Default folder"),
     db: Optional[Path] = typer.Option(None, "--db", help="Path to SQLite database"),
-    host: str = typer.Option("127.0.0.1", "--host", help="Bind host"),
+    host: str = typer.Option("127.0.0.1", "--host", help="Loopback bind host (127.0.0.1, localhost, ::1)"),
     port: int = typer.Option(8420, "--port", help="Bind port"),
+    strict_offline: bool = typer.Option(False, "--strict-offline", help="Block all non-loopback outbound calls"),
 ) -> None:
-    """Start the local Aavanam API & Web UI server."""
+    """Start the hardened local Aavanam API & Web UI server."""
     from ui.server import create_app
 
+    safe_host = validate_loopback_host(host)
+    token = generate_session_token()
     db_path = _resolve_db_path(path, db)
-    fastapi_app = create_app(default_root=path.resolve(), db_path=db_path)
-    uvicorn.run(fastapi_app, host=host, port=port, log_level="info")
+    fastapi_app = create_app(
+        default_root=path.resolve(),
+        db_path=db_path,
+        session_token=token,
+        strict_offline=strict_offline,
+    )
+    typer.echo(f"Aavanam API running at http://{safe_host}:{port} (session token: {token})")
+    uvicorn.run(fastapi_app, host=safe_host, port=port, log_level="info")
 
 
 @app.command()
 def ui(
     path: Path = typer.Option(Path("."), "--path", "-p", help="Default folder"),
     db: Optional[Path] = typer.Option(None, "--db", help="Path to SQLite database"),
-    host: str = typer.Option("127.0.0.1", "--host", help="Bind host"),
+    host: str = typer.Option("127.0.0.1", "--host", help="Loopback bind host"),
     port: int = typer.Option(8420, "--port", help="Bind port"),
     no_browser: bool = typer.Option(False, "--no-browser", help="Do not open browser automatically"),
+    strict_offline: bool = typer.Option(False, "--strict-offline", help="Block all non-loopback outbound calls"),
 ) -> None:
     """Launch the Aavanam (ஆவணம்) local Web UI and open it in your browser."""
     from ui.server import create_app
 
+    safe_host = validate_loopback_host(host)
+    token = generate_session_token()
     db_path = _resolve_db_path(path, db)
-    fastapi_app = create_app(default_root=path.resolve(), db_path=db_path)
+    fastapi_app = create_app(
+        default_root=path.resolve(),
+        db_path=db_path,
+        session_token=token,
+        strict_offline=strict_offline,
+    )
     if not no_browser:
-        webbrowser.open(f"http://{host}:{port}")
-    uvicorn.run(fastapi_app, host=host, port=port, log_level="info")
+        webbrowser.open(f"http://{safe_host}:{port}/?token={token}")
+    uvicorn.run(fastapi_app, host=safe_host, port=port, log_level="info")
 
 
 def main() -> None:

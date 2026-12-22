@@ -1,32 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aavanam (ஆவணம்) — Local-First File Organiser</title>
+  <title>Aavanam (ஆவணம்) v2.0 — Desktop File Organiser</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>Aavanam <span class="tamil">ஆவணம்</span></h1>
-      <p class="subtitle">Local-first, private file organiser for photos, videos &amp; documents</p>
+      <h1>Aavanam <span class="tamil">ஆவணம்</span> <span class="ver">v2.0</span></h1>
+      <p class="subtitle">Local-first, private file organiser &amp; timeline</p>
     </div>
-    <div class="badge">100% Offline &amp; Reversible</div>
+    <div class="topbar-actions">
+      <button id="openWizardBtn" class="btn secondary">Setup Wizard</button>
+      <button id="themeToggleBtn" class="btn secondary">Light Mode</button>
+      <span class="badge">100% Offline &amp; Reversible</span>
+    </div>
   </header>
 
   <main class="container">
-    <section class="panel controls">
+    <section class="panel controls" id="dropZone">
       <div class="control-row">
         <label for="folderPath">Source Folder</label>
-        <input id="folderPath" type="text" placeholder="Enter folder path to scan &amp; plan..." />
-        <label class="checkbox-label">
-          <input id="useOllama" type="checkbox" />
-          Use Local Ollama
-        </label>
+        <input id="folderPath" type="text" placeholder="Drop folder path or enter path to scan &amp; plan..." />
+        <select id="schemaSelect" title="Naming Schema">
+          <option value="Standard">Standard</option>
+          <option value="Flat">Flat</option>
+          <option value="Compact">Compact</option>
+        </select>
+        <label class="checkbox-label"><input id="clusterEvents" type="checkbox" checked /> Trip Clustering</label>
+        <label class="checkbox-label"><input id="useOllama" type="checkbox" /> Local Ollama</label>
         <button id="scanPlanBtn" class="btn primary">Scan &amp; Plan</button>
       </div>
-      <div class="stats-grid" id="statsGrid">
+      <div class="stats-grid">
         <div class="stat"><span class="stat-label">Indexed Files</span><strong id="statTotal">0</strong></div>
         <div class="stat"><span class="stat-label">Duplicates</span><strong id="statDups">0</strong></div>
         <div class="stat"><span class="stat-label">Pending Review</span><strong id="statPending">0</strong></div>
@@ -35,35 +42,61 @@
       <div id="statusBanner" class="status-banner hidden"></div>
     </section>
 
-    <section class="panel">
+    <nav class="tabs">
+      <button class="tab active" data-tab="review">Review Queue</button>
+      <button class="tab" data-tab="grid">Media Grid</button>
+      <button class="tab" data-tab="timeline">Chronological Timeline</button>
+      <button class="tab" data-tab="search">FTS5 Search</button>
+    </nav>
+
+    <section id="tab-review" class="panel tab-panel active">
       <div class="panel-header">
-        <h2>Review Queue (Dry Run)</h2>
+        <div>
+          <h2>Review Queue <small class="muted">(Keys: A=Approve, S=Skip, E=Edit)</small></h2>
+        </div>
         <div class="actions">
+          <label class="checkbox-label"><input id="lowConfOnly" type="checkbox" /> Low Confidence Only (&lt;70%)</label>
           <button id="approveApplyBtn" class="btn success">Approve &amp; Apply</button>
           <button id="undoBtn" class="btn warning">Undo Last Batch</button>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Original Path</th>
-              <th>Proposed Path</th>
-              <th>Category</th>
-              <th>Provider</th>
-              <th>Date</th>
-              <th>Location</th>
-              <th>Confidence</th>
-            </tr>
-          </thead>
-          <tbody id="reviewBody">
-            <tr><td colspan="7" class="empty">No pending actions. Select a folder and click Scan &amp; Plan.</td></tr>
-          </tbody>
-        </table>
+      <div class="split-pane">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Original Path</th>
+                <th>Proposed Path</th>
+                <th>Category</th>
+                <th>Provider</th>
+                <th>Date</th>
+                <th>Conf</th>
+              </tr>
+            </thead>
+            <tbody id="reviewBody">
+              <tr><td colspan="6" class="empty">No pending actions. Click Scan &amp; Plan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <aside class="preview-pane" id="previewPane">
+          <h3>Inline Preview</h3>
+          <p class="muted" id="previewMeta">Select a row to preview image or metadata.</p>
+          <img id="previewImg" class="hidden" alt="Preview" />
+        </aside>
       </div>
     </section>
 
-    <section class="panel">
+    <section id="tab-grid" class="panel tab-panel">
+      <h2>Media Grid</h2>
+      <div id="mediaGrid" class="media-grid"></div>
+    </section>
+
+    <section id="tab-timeline" class="panel tab-panel">
+      <h2>Chronological Timeline</h2>
+      <div id="timelineList" class="timeline-list"></div>
+    </section>
+
+    <section id="tab-search" class="panel tab-panel">
       <div class="panel-header">
         <h2>Full-Text Search (FTS5)</h2>
         <div class="search-bar">
@@ -74,14 +107,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Type</th>
-              <th>Name</th>
-              <th>Current Path</th>
-              <th>Category</th>
-              <th>Provider</th>
-              <th>Date / Location</th>
-            </tr>
+            <tr><th>Type</th><th>Name</th><th>Current Path</th><th>Category</th><th>Provider</th><th>Date / Location</th></tr>
           </thead>
           <tbody id="searchBody">
             <tr><td colspan="6" class="empty">Enter a query above to search indexed media and documents.</td></tr>
@@ -90,6 +116,37 @@
       </div>
     </section>
   </main>
+
+  <div id="wizardModal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Aavanam (ஆவணம்) Setup Wizard</h2>
+      <div class="wizard-step">
+        <strong>1. Watch / Organise Folder</strong>
+        <input id="wizFolder" type="text" placeholder="e.g. C:\Users\You\Downloads" />
+      </div>
+      <div class="wizard-step">
+        <strong>2. Naming Schema</strong>
+        <select id="wizSchema">
+          <option value="Standard">Standard (Media/YYYY/MM_Location &amp; Documents/Category/YYYY)</option>
+          <option value="Flat">Flat (Media/filename &amp; Documents/filename)</option>
+          <option value="Compact">Compact (Media/YYYY-MM &amp; Documents/Category)</option>
+        </select>
+      </div>
+      <div class="wizard-step">
+        <strong>3. Optional Local Tools Detected</strong>
+        <ul id="wizTools" class="tools-list"><li>Checking...</li></ul>
+      </div>
+      <div class="actions">
+        <button id="wizSaveBtn" class="btn primary">Save &amp; Start</button>
+        <button id="wizCloseBtn" class="btn secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="undoToast" class="toast hidden">
+    <span id="toastMsg">Applied moves.</span>
+    <button id="toastUndoBtn" class="btn warning">Undo Now</button>
+  </div>
 
   <script src="/app.js"></script>
 </body>

@@ -37,3 +37,9 @@ jobs:
 
       - name: Smoke test CLI
         run: aavanam --help
+
+      - name: Dependency audit
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt

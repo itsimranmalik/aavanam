@@ -1,0 +1,57 @@
+pack: uk-finance
+categories:
+  Mortgage:
+    keywords:
+      - mortgage
+      - home loan
+      - repayment schedule
+      - loan account
+      - interest rate
+      - lender
+  Bank Statement:
+    keywords:
+      - bank statement
+      - account statement
+      - sort code
+      - iban
+      - opening balance
+      - closing balance
+      - direct debit
+  Utility Bill:
+    keywords:
+      - utility bill
+      - electricity
+      - gas bill
+      - water bill
+      - kwh
+      - meter reading
+      - energy statement
+      - broadband
+  Tax:
+    keywords:
+      - hmrc
+      - self assessment
+      - p60
+      - p45
+      - national insurance
+      - council tax
+  Medical:
+    keywords:
+      - nhs
+      - gp surgery
+      - prescription
+providers:
+  Nationwide: '\bnationwide\b'
+  Barclays: '\bbarclays\b'
+  HSBC: '\bhsbc\b'
+  Lloyds: '\blloyds\b'
+  Halifax: '\bhalifax\b'
+  Santander: '\bsantander\b'
+  NatWest: '\bnatwest\b'
+  Monzo: '\bmonzo\b'
+  HMRC: '\bhmrc\b|hm revenue'
+  NHS: '\bnhs\b'
+  British_Gas: '\bbritish\s+gas\b'
+  EDF_Energy: '\bedf\s*(energy)?\b'
+  Octopus_Energy: '\boctopus\s+energy\b'
+  Thames_Water: '\bthames\s+water\b'

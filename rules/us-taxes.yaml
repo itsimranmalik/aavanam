@@ -1,0 +1,23 @@
+pack: us-taxes
+categories:
+  Tax:
+    keywords:
+      - irs
+      - w-2
+      - 1099
+      - internal revenue service
+      - form 1040
+      - tax return
+      - income tax
+  Insurance:
+    keywords:
+      - deductible
+      - explanation of benefits
+      - policy number
+      - copay
+providers:
+  IRS: '\birs\b|internal revenue service'
+  Vanguard: '\bvanguard\b'
+  Fidelity: '\bfidelity\b'
+  Chase: '\bchase\b'
+  Bank_of_America: '\bbank\s+of\s+america\b'

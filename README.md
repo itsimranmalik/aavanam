@@ -1,6 +1,6 @@
-# Aavanam (ஆவணம்)
+# Aavanam (ஆவணம்) — v2.0.0
 
-> **Aavanam** (*ஆவணம்* — Tamil for *"record / archive"*) is a local-first, cross-platform (Windows, macOS, Linux) open-source file organiser for **photos, videos, and documents** that organises files by **date, time, location, and semantic context** (mortgages, bank statements, utility bills, receipts, tax records, and holiday media).
+> **Aavanam** (*ஆவணம்* — Tamil for *"record / archive"*) is a local-first, cross-platform (Windows, macOS, Linux) open-source desktop & CLI file organiser for **photos, videos, and documents** that organises files by **date, time, location, and semantic context** (mortgages, bank statements, utility bills, receipts, tax records, trips, and holiday media).
 
 Part of the open-source utility trio alongside **Thooimai** (cleanup) and **Meetchi** (data recovery).
 

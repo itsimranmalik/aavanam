@@ -1,0 +1,46 @@
+pack: general-docs
+categories:
+  Insurance:
+    keywords:
+      - insurance
+      - policy number
+      - premium
+      - underwriter
+      - cover start
+      - renewal notice
+      - home insurance
+      - car insurance
+  ID/Passport:
+    keywords:
+      - passport
+      - driving licence
+      - driver license
+      - national identity
+      - birth certificate
+      - visa
+  Medical:
+    keywords:
+      - hospital
+      - clinic
+      - prescription
+      - medical report
+      - patient
+      - diagnosis
+  Receipt:
+    keywords:
+      - receipt
+      - subtotal
+      - vat
+      - order total
+      - thank you for shopping
+      - paid by card
+      - till
+      - invoice
+      - parking ticket
+providers:
+  Tesco: '\btesco\b'
+  Sainsburys: "\bsainsbury'?s\b"
+  Amazon: '\bamazon\b'
+  Aviva: '\baviva\b'
+  AXA: '\baxa\b'
+  Bupa: '\bbupa\b'

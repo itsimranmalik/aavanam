@@ -2,6 +2,28 @@
 
 All notable changes to **Aavanam (ஆவணம்)** will be documented in this file.
 
+## [2.0.0] - 2026-12-22
+
+### Added
+- **Native Desktop Shell & Enhanced UI (`src-tauri/`, `ui/`):**
+  - Tauri v2 desktop shell scaffolding + PyInstaller sidecar spec (`aavanam.spec`).
+  - Guided 3-step Setup Wizard (watched folder, naming schema `Standard`/`Flat`/`Compact`, tool detection).
+  - Split-pane inline image preview, keyboard review shortcuts (`A` approve, `S` skip, `E` edit), and Low Confidence filter.
+  - View tabs: Review Queue, Media Grid, Chronological Timeline, and FTS5 Search.
+  - Drag-and-drop folder/file staging, Dark/Light mode toggle, and persistent Undo toast.
+- **Smarter Engine (`engine/`, `rules/`):**
+  - `engine/clustering.py`: Automatic trip & life-event clustering by time-gap and GPS distance.
+  - `engine/watcher.py`: Live background folder watcher (`watchdog`) that stages new files without moving them.
+  - `rules/*.yaml`: Community-editable YAML country rule packs (`uk-finance.yaml`, `us-taxes.yaml`, `general-docs.yaml`).
+  - `engine/documents.py`: Enhanced receipt/document-photo detection (aspect ratio + OCR keywords) routing to `Documents/Finance/Receipts/`.
+  - `engine/executor.py`: NAS-safe copy-verify-delete with retry backoff and partial+full hash verification.
+  - `engine/classifier.py`: Optional `llama-cpp-python` adapter hook alongside Ollama.
+- **Security & Privacy Hardening (`engine/security.py`, `ui/server.py`):**
+  - Strict loopback binding (`127.0.0.1` / `localhost` / `::1`) and per-session bearer/CSRF token authentication on all `/api/*` endpoints.
+  - Path-traversal guard (`validate_safe_path`) rejecting `..` escapes and outside-root access.
+  - `--strict-offline` flag blocking non-loopback outbound URLs.
+  - Automatic SQLite v1.0 -> v2.0 schema migration and optional `sqlcipher3` encryption hook.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

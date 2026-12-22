@@ -4,25 +4,46 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+CURRENT_SCHEMA_VERSION = 2
 
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-class Database:
-    """Manages Aavanam's local SQLite state, FTS5 index, and action history."""
+def _connect_db(db_path: Path, passphrase: str | None = None) -> sqlite3.Connection:
+    if passphrase:
+        try:
+            import sqlcipher3  # type: ignore[import-not-found]
 
-    def __init__(self, db_path: Path | str) -> None:
+            conn = sqlcipher3.connect(str(db_path), check_same_thread=False)
+            conn.execute(f"PRAGMA key = '{passphrase.replace(chr(39), chr(39) * 2)}';")
+            return conn
+        except ImportError:
+            warnings.warn(
+                "sqlcipher3 is not installed; falling back to standard unencrypted SQLite.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+    return sqlite3.connect(str(db_path), check_same_thread=False)
+
+
+class Database:
+    """Manages Aavanam's local SQLite state, FTS5 index, migrations, and action history."""
+
+    def __init__(self, db_path: Path | str, passphrase: str | None = None) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
+        self.conn = _connect_db(self.db_path, passphrase=passphrase)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON;")
         self._init_schema()
+        self._migrate_schema()
 
     def close(self) -> None:
         """Close the underlying SQLite connection."""
@@ -102,6 +123,82 @@ class Database:
                 );
                 """
             )
+
+    def _migrate_schema(self) -> None:
+        """Automatically migrate v1.0 databases to v2.0 without data loss."""
+        with self.conn:
+            self.conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS schema_version (
+                    version INTEGER PRIMARY KEY,
+                    applied_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                """
+            )
+            cols = {
+                row["name"]
+                for row in self.conn.execute("PRAGMA table_info(metadata)").fetchall()
+            }
+            for col_name, col_type in (
+                ("cluster_id", "TEXT"),
+                ("cluster_label", "TEXT"),
+                ("schema_style", "TEXT"),
+            ):
+                if col_name not in cols:
+                    self.conn.execute(f"ALTER TABLE metadata ADD COLUMN {col_name} {col_type}")
+
+            self.conn.execute(
+                "INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (?, ?)",
+                (CURRENT_SCHEMA_VERSION, _utc_now()),
+            )
+
+    def get_schema_version(self) -> int:
+        """Return the highest applied SQLite schema version."""
+        row = self.conn.execute("SELECT MAX(version) AS v FROM schema_version").fetchone()
+        return int(row["v"]) if row and row["v"] is not None else 1
+
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        """Retrieve a persisted application setting."""
+        row = self.conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        """Persist an application setting."""
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO settings (key, value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET
+                    value = excluded.value,
+                    updated_at = excluded.updated_at
+                """,
+                (key, value, _utc_now()),
+            )
+
+    def get_timeline_items(self, limit: int = 200) -> list[dict[str, Any]]:
+        """Return indexed files ordered chronologically for the Timeline view."""
+        rows = self.conn.execute(
+            """
+            SELECT f.id, f.path, f.name, f.file_type, f.size,
+                   COALESCE(m.captured_at, m.document_date, '') AS sort_date,
+                   m.captured_at, m.document_date, m.location, m.category,
+                   m.provider, m.confidence, m.cluster_id, m.cluster_label
+            FROM files f
+            LEFT JOIN metadata m ON m.file_id = f.id
+            WHERE f.is_duplicate = 0
+            ORDER BY sort_date DESC, f.id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def upsert_file(
         self,

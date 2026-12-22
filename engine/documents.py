@@ -86,7 +86,10 @@ def extract_document_text(path: Path | str) -> str:
 
 
 def is_receipt_or_document_photo(path: Path | str, extracted_text: str | None = None) -> bool:
-    """Heuristic to detect whether an image is a scanned receipt or document photo."""
+    """Heuristic to detect whether an image is a scanned receipt or document photo.
+
+    Combines OCR keyword density with tall/narrow receipt aspect-ratio heuristics.
+    """
     file_path = Path(path)
     if file_path.suffix.lower() not in IMAGE_EXTENSIONS:
         return False
@@ -94,4 +97,18 @@ def is_receipt_or_document_photo(path: Path | str, extracted_text: str | None = 
     if not text:
         return False
     hits = sum(1 for kw in _RECEIPT_OR_DOC_KEYWORDS if kw in text)
-    return hits >= 2
+    if hits >= 2:
+        return True
+
+    # Tall/narrow receipt aspect ratio (height / width >= 1.55) with at least 1 keyword hit
+    if hits >= 1 and file_path.exists():
+        try:
+            from PIL import Image
+
+            with Image.open(file_path) as img:
+                w, h = img.size
+                if w > 0 and (h / w) >= 1.55:
+                    return True
+        except Exception:
+            pass
+    return False
